@@ -1,0 +1,578 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Our 1 Year Journey - 12 Cascading Flip Cards ❤️</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600;700&family=Inter:wght@300;400;500;600&display=swap"
+        rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, #0f172a 0%, #581c87 50%, #0f172a 100%);
+            color: white;
+            overflow-x: hidden;
+        }
+
+        h1,
+        h2,
+        h3,
+        h4,
+        h5,
+        h6 {
+            font-family: 'Playfair Display', serif;
+        }
+
+        .glass-card {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(20px);
+            border-radius: 24px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+        }
+
+        .text-gradient {
+            background: linear-gradient(135deg, #ff6b9d 0%, #8b5cf6 50%, #3b82f6 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .glow-effect {
+            box-shadow: 0 0 40px rgba(255, 107, 157, 0.3),
+                0 0 80px rgba(139, 92, 246, 0.2),
+                0 0 120px rgba(59, 130, 246, 0.1);
+        }
+
+        /* 3D Flip Card Styles */
+        .flip-card-container {
+            perspective: 1000px;
+            width: 100%;
+            max-width: 36rem;
+            height: 750px;
+            margin-bottom: 4rem;
+            cursor: pointer;
+        }
+
+        .flip-card-container.left {
+            margin-right: auto;
+            margin-left: 0;
+        }
+
+        .flip-card-container.right {
+            margin-left: auto;
+            margin-right: 0;
+        }
+
+        .flip-card-inner {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            transition: transform 0.7s;
+            transform-style: preserve-3d;
+        }
+
+        .flip-card-container.flipped .flip-card-inner {
+            transform: rotateY(180deg);
+        }
+
+        .flip-card-front,
+        .flip-card-back {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            backface-visibility: hidden;
+            -webkit-backface-visibility: hidden;
+            border-radius: 24px;
+        }
+
+        .flip-card-back {
+            transform: rotateY(180deg);
+        }
+
+        @keyframes float {
+
+            0%,
+            100% {
+                transform: translateY(0px);
+            }
+
+            50% {
+                transform: translateY(-20px);
+            }
+        }
+
+        @keyframes pulse-glow {
+
+            0%,
+            100% {
+                opacity: 0.5;
+            }
+
+            50% {
+                opacity: 1;
+            }
+        }
+
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes bounce {
+
+            0%,
+            100% {
+                transform: translateY(0);
+            }
+
+            50% {
+                transform: translateY(-10px);
+            }
+        }
+
+        @keyframes slideInLeft {
+            from {
+                opacity: 0;
+                transform: translateX(-150px) translateY(50px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateX(0) translateY(0);
+            }
+        }
+
+        @keyframes slideInRight {
+            from {
+                opacity: 0;
+                transform: translateX(150px) translateY(50px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateX(0) translateY(0);
+            }
+        }
+
+        .animate-float {
+            animation: float 6s ease-in-out infinite;
+        }
+
+        .animate-pulse-glow {
+            animation: pulse-glow 3s ease-in-out infinite;
+        }
+
+        .animate-fade-in-up {
+            animation: fadeInUp 1s ease-out forwards;
+        }
+
+        .animate-bounce {
+            animation: bounce 2s ease-in-out infinite;
+        }
+
+        .animate-slide-in-left {
+            animation: slideInLeft 0.8s ease-out forwards;
+        }
+
+        .animate-slide-in-right {
+            animation: slideInRight 0.8s ease-out forwards;
+        }
+
+        #three-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+        }
+
+        /* Timeline connector line */
+        .timeline-line {
+            position: absolute;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 2px;
+            background: linear-gradient(to bottom, #ff6b9d, #8b5cf6, #3b82f6);
+            opacity: 0.3;
+            height: calc(100% - 200px);
+            top: 100px;
+        }
+
+        .timeline-dot {
+            position: absolute;
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #ff6b9d, #8b5cf6);
+            box-shadow: 0 0 20px rgba(255, 107, 157, 0.6);
+            left: 50%;
+            transform: translateX(-50%);
+            animation: pulse-dot 2s ease-in-out infinite;
+        }
+
+        @keyframes pulse-dot {
+
+            0%,
+            100% {
+                transform: translateX(-50%) scale(1);
+            }
+
+            50% {
+                transform: translateX(-50%) scale(1.3);
+            }
+        }
+
+        ::-webkit-scrollbar {
+            width: 10px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: rgba(15, 23, 42, 0.5);
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: linear-gradient(180deg, #ff6b9d, #8b5cf6);
+            border-radius: 10px;
+        }
+
+        @media (max-width: 768px) {
+
+            .flip-card-container.left,
+            .flip-card-container.right {
+                margin-left: auto;
+                margin-right: auto;
+            }
+
+            .timeline-line {
+                display: none;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <canvas id="three-canvas"></canvas>
+
+    <!-- Hero Section -->
+    <section class="min-h-screen flex items-center justify-center relative overflow-hidden">
+        <div class="absolute inset-0 bg-gradient-to-b from-transparent via-purple-900/20 to-slate-900/80"></div>
+
+        <div class="relative z-10 text-center px-4 max-w-5xl mx-auto">
+            <div class="text-8xl mb-8 animate-pulse-glow">❤️</div>
+
+            <h1 class="text-7xl font-bold mb-6 text-gradient leading-tight animate-fade-in-up"
+                style="animation-delay: 0.3s">
+                Our Beautiful<br>1 Year Journey
+            </h1>
+
+            <div class="text-3xl text-pink-200 mb-4 font-light tracking-wide animate-fade-in-up"
+                style="animation-delay: 0.6s">
+                28 February 2025 – 28 February 2026
+            </div>
+
+            <p class="text-xl text-purple-200 mb-12 max-w-2xl mx-auto font-light animate-fade-in-up"
+                style="animation-delay: 0.9s">
+                12 months of memories • Click each card to flip and explore
+            </p>
+
+            <button onclick="scrollToTimeline()"
+                class="px-12 py-5 bg-gradient-to-r from-pink-500 via-purple-500 to-blue-500 text-white text-xl font-semibold rounded-full hover:shadow-2xl transition-all duration-300 animate-fade-in-up glow-effect"
+                style="animation-delay: 1.2s">
+                Explore Our Journey →
+            </button>
+
+            <div class="absolute bottom-10 left-1/2 transform -translate-x-1/2"
+                style="animation: bounce 2s ease-in-out infinite">
+                <div class="flex flex-col items-center gap-2 text-pink-300">
+                    <span class="text-sm tracking-widest uppercase">Scroll Down</span>
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M19 14l-7 7m0 0l-7-7m7 7V3" />
+                    </svg>
+                </div>
+            </div>
+        </div>
+
+        <div class="absolute top-20 left-10 text-6xl opacity-30 animate-float">💕</div>
+        <div class="absolute bottom-40 right-10 text-6xl opacity-30 animate-float" style="animation-delay: 2s">💖</div>
+    </section>
+
+    <!-- Timeline Section with All 12 Flip Cards -->
+    <section id="timeline" class="py-20 px-4 relative">
+        <div class="max-w-7xl mx-auto">
+            <div class="text-center mb-20">
+                <h2 class="text-6xl font-bold text-gradient mb-6">Our 12 Month Journey</h2>
+                <p class="text-xl text-purple-200 max-w-2xl mx-auto mb-4">
+                    Each card tells a story • Click to flip and reveal the memories
+                </p>
+                <p class="text-pink-300 text-sm">
+                    💡 Cards alternate left and right as you scroll down
+                </p>
+            </div>
+
+            <!-- Timeline connector line -->
+            <div class="timeline-line hidden md:block"></div>
+
+            <!-- All 12 Flip Cards -->
+            <div class="relative" id="cards-container">
+                <!-- Cards will be generated by JavaScript -->
+            </div>
+        </div>
+    </section>
+
+    <!-- Celebration Section -->
+    <section class="min-h-screen flex items-center justify-center overflow-hidden py-20 px-4 relative">
+        <div class="absolute inset-0 bg-gradient-to-br from-pink-900/30 via-purple-900/30 to-blue-900/30"></div>
+
+        <div class="relative z-10 text-center max-w-4xl mx-auto">
+            <div class="text-9xl mb-8">
+                <span class="inline-block animate-pulse-glow glow-effect">❤️</span>
+            </div>
+
+            <h2 class="text-8xl font-bold mb-8 text-gradient leading-tight">
+                Happy 1 Year<br>Anniversary
+            </h2>
+
+            <p class="text-4xl text-pink-200 mb-8 font-light">
+                Thank you for the most beautiful<br>365 days of my life
+            </p>
+
+            <div class="glass-card p-12 max-w-2xl mx-auto mb-12">
+                <p class="text-xl text-purple-100 leading-relaxed">
+                    Every moment with you has been a treasure. From our first day together to today,
+                    you've filled my life with joy, laughter, and endless love. Here's to many more
+                    years of creating beautiful memories together. I love you more than words can express.
+                </p>
+            </div>
+
+            <div class="flex justify-center gap-4 text-5xl">
+                <span class="inline-block animate-bounce">💕</span>
+                <span class="inline-block animate-bounce" style="animation-delay: 0.2s">💖</span>
+                <span class="inline-block animate-bounce" style="animation-delay: 0.4s">💗</span>
+                <span class="inline-block animate-bounce" style="animation-delay: 0.6s">💝</span>
+                <span class="inline-block animate-bounce" style="animation-delay: 0.8s">💞</span>
+            </div>
+
+            <div class="mt-16 text-purple-300 italic text-xl">
+                "In all the world, there is no heart for me like yours.<br>
+                In all the world, there is no love for you like mine."
+            </div>
+        </div>
+    </section>
+
+    <footer class="py-8 text-center text-purple-300/60 text-sm relative">
+        <p>Made with ❤️ for our special day</p>
+        <p class="mt-2">28 February 2025 - 28 February 2026</p>
+    </footer>
+
+    <script>
+        // Month data
+        const months = [
+            { name: 'March 2025', color: 'from-pink-500 to-rose-600', icon: '💕', placeholder: "Soo yea jab apun pehli baar mile the… honestly kuch alag hi feel hua tha. Jaise bheed mein apna insaan mil gaya. Itna comfortable itni jaldi kabhi kisi ke saath feel nai hua. Tab samjha nai tha, but dil quietly decide kar chuka tha.", image: '0969abed-316c-42a0-975e-dc47b1a7f465.jfif' },
+            { name: 'April 2025', color: 'from-purple-500 to-violet-600', icon: '💖', placeholder: "Dheere dheere baatein badhne lagi… random talks meaningful hone lagi. Good morning sirf text nai raha, ek feeling ban gaya. Raat ko last message tera hi dekhna habit ho gaya. Pata hi nai chala kab tu routine se emotion ban gayi.", image: '1a670d17-9e6d-42e8-97b7-e48fa090c338.jfif' },
+            { name: 'May 2025', color: 'from-blue-500 to-indigo-600', icon: '💗', placeholder: "Thode misunderstandings bhi hue… thoda ego, thoda silence. Par jab door hone ka thought aaya na, tab realise hua ki tu important kitni hai. Pyaar tab samjha jab khona imagine kiya.", image: '26e7ef80-1cc5-44e3-bb84-92ef94854991.jfif' },
+            { name: 'June 2025', color: 'from-fuchsia-500 to-pink-600', icon: '💝', placeholder: "Tere saath vulnerable hona easy ho gaya. Jo baatein duniya se chupata tha, woh tere saamne simple ho gayi. Tu sirf girlfriend nai thi… tu meri safe space thi.", image: '562bf618-8c0e-4bc6-8ff7-239678c21203.jfif' },
+            { name: 'July 2025', color: 'from-rose-500 to-pink-600', icon: '💞', placeholder: "Is month mein feelings aur clear ho gayi. Teri hasi sunke jo sukoon milta hai na… woh kisi aur cheez mein nai milta. Tu khush toh main khush — itna simple equation ho gaya.", image: '6185b93a-176e-426a-9605-8886769a0b67.jfif' },
+            { name: 'August 2025', color: 'from-violet-500 to-purple-600', icon: '💓', placeholder: "Half year complete hua aur laga jaise hum saalon se saath hai. Har photo mein sirf moment nai, emotion capture hota hai. Tere saath waqt fast bhi lagta hai aur perfect bhi.", image: '860937a1-f4a6-444c-8f99-4286b039bd8c.jfif' },
+            { name: 'September 2025', color: 'from-pink-500 to-rose-600', icon: '💕', placeholder: "Life thodi tough thi is time pe… but tu saath thi. Aur bas wahi kaafi tha. Tab samjha ki pyaar sirf cute selfies nai hota, pyaar matlab shoulder dena jab duniya heavy lage.", image: 'bb925ea1-209e-4c32-a093-81d39b004c62.jfif' },
+            { name: 'October 2025', color: 'from-purple-500 to-violet-600', icon: '💖', placeholder: "Attachment next level ho gaya. Tera mood change ho toh mujhe feel hota hai. Teri khamoshi bhi samajhne laga. Tu meri aadat nai… meri heartbeat jaisi ho gayi.", image: 'bdf9dc3a-62c3-488a-8a31-7a7695f1f8a4.jfif' },
+            { name: 'November 2025', color: 'from-blue-500 to-indigo-600', icon: '💗', placeholder: "Future ki baatein serious hone lagi. ‘What if’ se ‘when’ tak aa gaye. Aur honestly, tere bina future imagine karna mushkil lagne laga.", image: 'cf830d23-fbca-4311-9ad5-6d7df9003e07.jfif' },
+            { name: 'December 2025', color: 'from-fuchsia-500 to-pink-600', icon: '💝', placeholder: "Normal din bhi special lagte the. Bas tere saath rehna hi enough tha. Kuch grand nai chahiye tha, sirf tera saath hi luxury lagne laga.", image: 'e8fb3ac6-3fc6-4c4e-afc2-4901bdb2c0c7.jfif' },
+            { name: 'January 2026', color: 'from-rose-500 to-pink-600', icon: '💞', placeholder: "Ab lagta hai ki tu meri life ka permanent chapter hai. Har plan mein automatically tera naam aata hai. Dil ne accept kar liya hai — tu meri hai.", image: 'f6cfde94-680c-4b98-adb7-9029adfe6e6a.jfif' },
+            { name: 'February 2026', color: 'from-violet-500 to-purple-600', icon: '💓', placeholder: "1 saal… aur har din ne mujhe aur sure kiya ki tu hi hai. Shuru mein laga nai tha itna strong ho jayega, but ab lagta hai ye bas beginning hai. I don’t just love you… I choose you, har din.", image: 'fd3ef58e-2999-4abf-acd0-3672a74502b6.jfif' }
+        ];
+
+        // Generate all 12 flip cards
+        const container = document.getElementById('cards-container');
+        months.forEach((month, index) => {
+            const isLeft = index % 2 === 0;
+            const animationClass = isLeft ? 'animate-slide-in-left' : 'animate-slide-in-right';
+            const positionClass = isLeft ? 'left' : 'right';
+            const delay = index * 0.15;
+
+            const card = document.createElement('div');
+            card.className = `flip-card-container ${positionClass} ${animationClass}`;
+            card.style.animationDelay = `${delay}s`;
+            card.onclick = function () { this.classList.toggle('flipped'); };
+
+            card.innerHTML = `
+                <div class="flip-card-inner">
+                    <!-- Front -->
+                    <div class="flip-card-front glass-card p-8 flex flex-col items-center justify-center absolute inset-0 w-full h-full overflow-hidden hover:scale-105 transition-transform group">
+                        <div class="absolute inset-0 bg-gradient-to-br from-pink-500/20 via-purple-500/20 to-blue-500/20 opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
+                        
+                        <div class="absolute top-8 right-8 w-16 h-16 rounded-full bg-gradient-to-br ${month.color} text-white text-2xl font-bold flex items-center justify-center shadow-lg glow-effect z-10">
+                            ${index + 1}
+                        </div>
+                        
+                        <div class="text-8xl mb-6 relative z-10" style="animation: float 3s ease-in-out infinite">${month.icon}</div>
+                        <h3 class="text-5xl font-bold text-gradient mb-4 text-center relative z-10">${month.name}</h3>
+                        
+                        <div class="flex gap-4 mt-6 relative z-10">
+                            <div class="flex items-center gap-2 px-4 py-2 rounded-full bg-white/10 text-white/40">
+                                <span class="text-xl">○</span>
+                                <span class="text-sm font-medium">Photo</span>
+                            </div>
+                            <div class="flex items-center gap-2 px-4 py-2 rounded-full bg-white/10 text-white/40">
+                                <span class="text-xl">○</span>
+                                <span class="text-sm font-medium">Story</span>
+                            </div>
+                        </div>
+                        
+                        <div class="absolute bottom-8 text-pink-300 text-sm flex flex-col items-center gap-2 z-10" style="animation: bounce 2s ease-in-out infinite">
+                            <span class="uppercase tracking-wider">Click to Flip</span>
+                            <span class="text-2xl">🔄</span>
+                        </div>
+                        
+                        <div class="absolute -top-4 -left-4 text-6xl opacity-30">💝</div>
+                        <div class="absolute -bottom-4 -right-4 text-6xl opacity-30">💖</div>
+                    </div>
+                    
+                    <!-- Back -->
+                    <div class="flip-card-back glass-card p-8 flex flex-col absolute inset-0 w-full h-full overflow-hidden">
+                        <div class="flex items-center justify-between mb-4 flex-shrink-0">
+                            <h4 class="text-2xl font-bold text-gradient">${month.name}</h4>
+                            <span class="text-pink-400 text-sm">← Flip back</span>
+                        </div>
+                        
+                        <!-- Image taking remaining space -->
+                        <div class="flex-1 rounded-2xl overflow-hidden bg-black/20 mb-4 flex items-center justify-center min-h-0 relative z-10">
+                            <img src="${month.image}" alt="${month.name}" class="w-full h-full object-contain">
+                        </div>
+                        
+                        <!-- Fixed height scrolling story text -->
+                        <div class="h-40 flex flex-col flex-shrink-0 relative z-10">
+                            <label class="text-purple-300 font-medium mb-2 flex items-center gap-2">
+                                <span class="text-xl">✨</span>
+                                Our Story This Month
+                            </label>
+                            <div class="flex-1 bg-white/5 border border-white/10 rounded-2xl p-4 text-white/80 italic text-sm overflow-y-auto">
+                                ${month.placeholder}
+                            </div>
+                        </div>
+                        
+                        <div class="absolute -bottom-8 -right-8 text-9xl opacity-10 pointer-events-none" style="animation: float 6s ease-in-out infinite">💕</div>
+                    </div>
+                </div>
+            `;
+
+            container.appendChild(card);
+        });
+
+        // Three.js Background
+        const scene = new THREE.Scene();
+        const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+        const renderer = new THREE.WebGLRenderer({
+            canvas: document.getElementById('three-canvas'),
+            alpha: true,
+            antialias: true
+        });
+
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        camera.position.z = 15;
+
+        // Create stars
+        const starsGeometry = new THREE.BufferGeometry();
+        const starsMaterial = new THREE.PointsMaterial({
+            color: 0xff6b9d,
+            size: 0.15,
+            transparent: true,
+            opacity: 0.8
+        });
+
+        const starsVertices = [];
+        for (let i = 0; i < 5000; i++) {
+            const x = (Math.random() - 0.5) * 100;
+            const y = (Math.random() - 0.5) * 100;
+            const z = (Math.random() - 0.5) * 50;
+            starsVertices.push(x, y, z);
+        }
+
+        starsGeometry.setAttribute('position', new THREE.Float32BufferAttribute(starsVertices, 3));
+        const stars = new THREE.Points(starsGeometry, starsMaterial);
+        scene.add(stars);
+
+        // Create hearts
+        const hearts = [];
+        for (let i = 0; i < 30; i++) {
+            const heartGeometry = new THREE.SphereGeometry(0.2, 16, 16);
+            const heartMaterial = new THREE.MeshBasicMaterial({
+                color: i % 2 === 0 ? 0xff6b9d : 0x8b5cf6,
+                transparent: true,
+                opacity: 0.6
+            });
+            const heart = new THREE.Mesh(heartGeometry, heartMaterial);
+            heart.position.set(
+                (Math.random() - 0.5) * 50,
+                (Math.random() - 0.5) * 50,
+                (Math.random() - 0.5) * 30
+            );
+            hearts.push({ mesh: heart, speed: Math.random() * 0.5 + 0.2, offset: Math.random() * Math.PI * 2 });
+            scene.add(heart);
+        }
+
+        // Lighting
+        const ambientLight = new THREE.AmbientLight(0xffffff, 0.5);
+        scene.add(ambientLight);
+
+        const pointLight1 = new THREE.PointLight(0xff6b9d, 1);
+        pointLight1.position.set(10, 10, 10);
+        scene.add(pointLight1);
+
+        const pointLight2 = new THREE.PointLight(0x8b5cf6, 0.5);
+        pointLight2.position.set(-10, -10, -10);
+        scene.add(pointLight2);
+
+        // Animation
+        function animate() {
+            requestAnimationFrame(animate);
+
+            stars.rotation.x += 0.0005;
+            stars.rotation.y += 0.0007;
+
+            hearts.forEach((heart, i) => {
+                heart.mesh.position.y = Math.sin(Date.now() * 0.001 * heart.speed + heart.offset) * 5 + heart.mesh.position.y * 0.01;
+                heart.mesh.rotation.y += 0.01;
+            });
+
+            renderer.render(scene, camera);
+        }
+
+        animate();
+
+        // Handle window resize
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+
+        // Smooth scroll function
+        function scrollToTimeline() {
+            document.getElementById('timeline').scrollIntoView({ behavior: 'smooth' });
+        }
+    </script>
+</body>
+
+</html>
